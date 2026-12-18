@@ -199,7 +199,7 @@ private fun MenuTile(section: Section, modifier: Modifier, onClick: () -> Unit) 
 @Composable
 private fun IconBubble(icon: ImageVector, active: Boolean, size: Int = 52) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(if (active) PanelColors.Celeste else PanelColors.GlassTintStrong),
+        Modifier.size(size.dp).neon(active, CircleShape).clip(CircleShape).background(if (active) PanelColors.Celeste else PanelColors.GlassTintStrong),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = if (active) PanelColors.Background else PanelColors.Celeste, modifier = Modifier.size((size * 0.5f).dp))
@@ -219,7 +219,7 @@ private fun GlassIconButton(
     Box(
         Modifier
             .size(size.dp)
-            .then(if (filled != null) Modifier.clip(shape).background(filled) else Modifier.glass(shape))
+            .then(if (filled != null) Modifier.neon(true, shape, filled).clip(shape).background(filled) else Modifier.glass(shape))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, description, tint = tint, modifier = Modifier.size((size * 0.46f).dp)) }
@@ -227,6 +227,9 @@ private fun GlassIconButton(
 
 @Composable
 private fun CelesteSwitch(checked: Boolean, onChange: () -> Unit) {
+    Box(contentAlignment = Alignment.Center) {
+    // Brillo de neón detrás del riel cuando está prendido.
+    Box(Modifier.size(52.dp, 32.dp).neon(checked, RoundedCornerShape(50), strength = 0.8f))
     Switch(
         checked = checked,
         onCheckedChange = { onChange() },
@@ -238,6 +241,7 @@ private fun CelesteSwitch(checked: Boolean, onChange: () -> Unit) {
             uncheckedBorderColor = Color.Transparent,
         ),
     )
+    }
 }
 
 @Composable
@@ -247,7 +251,7 @@ private fun PillButton(label: String, filled: Boolean, modifier: Modifier = Modi
         Modifier
             .height(56.dp)
             .then(modifier)
-            .then(if (filled) Modifier.clip(shape).background(PanelColors.Celeste) else Modifier.glass(shape))
+            .then(if (filled) Modifier.neon(true, shape).clip(shape).background(PanelColors.Celeste) else Modifier.glass(shape))
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -281,7 +285,7 @@ private fun SideRail(current: CasaScreen, onNavigate: (CasaScreen) -> Unit) {
 @Composable
 private fun RailItem(icon: ImageVector, description: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape)
+        Modifier.size(48.dp).neon(selected, CircleShape).clip(CircleShape)
             .background(if (selected) PanelColors.Celeste else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -366,7 +370,7 @@ private fun TvCard(
                     Box(
                         Modifier.weight(1f).height(60.dp)
                             .then(
-                                if (playing) Modifier.clip(RoundedCornerShape(24.dp)).border(1.5.dp, PanelColors.Celeste, RoundedCornerShape(24.dp))
+                                if (playing) Modifier.neon(true, RoundedCornerShape(24.dp), strength = 0.5f).clip(RoundedCornerShape(24.dp)).background(PanelColors.Background).border(1.5.dp, PanelColors.Celeste, RoundedCornerShape(24.dp))
                                     .background(PanelColors.CelesteDim)
                                 else Modifier.glass(RoundedCornerShape(24.dp), strong = true),
                             )
@@ -392,7 +396,7 @@ fun TvRemoteScreen(tv: Tv, onNavigate: (CasaScreen) -> Unit) {
                 Icon(Icons.Rounded.KeyboardArrowDown, "Abajo", tint = PanelColors.Text, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp).then(arrow))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Izquierda", tint = PanelColors.Text, modifier = Modifier.align(Alignment.CenterStart).padding(start = 20.dp).then(arrow))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Derecha", tint = PanelColors.Text, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 20.dp).then(arrow))
-                Box(Modifier.size(108.dp).clip(CircleShape).background(PanelColors.Celeste), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(108.dp).neon(true, CircleShape).clip(CircleShape).background(PanelColors.Celeste), contentAlignment = Alignment.Center) {
                     Text("OK", color = PanelColors.Background, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -439,6 +443,7 @@ private fun LightTile(light: Light, modifier: Modifier, onToggle: () -> Unit) {
     Column(
         modifier
             .height(250.dp)
+            .neon(light.on, RoundedCornerShape(38.dp), strength = 0.35f)
             .glass(RoundedCornerShape(38.dp), strong = light.on)
             .then(if (light.on) Modifier.border(1.5.dp, PanelColors.Celeste.copy(alpha = 0.6f), RoundedCornerShape(38.dp)) else Modifier)
             .clickable(onClick = onToggle)

@@ -61,7 +61,7 @@ fun CalendarClock(time: String, date: String, year: String, place: String, modif
         Column(Modifier.padding(horizontal = 30.dp).padding(top = 18.dp)) {
             // Barra del día: cuánto pasó de hoy.
             Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(PanelColors.Background)) {
-                Box(Modifier.fillMaxWidth(dayProgress.coerceIn(0.02f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(PanelColors.Celeste))
+                Box(Modifier.fillMaxWidth(dayProgress.coerceIn(0.02f, 1f)).fillMaxHeight().neon(true, RoundedCornerShape(50), strength = 0.8f).clip(RoundedCornerShape(50)).background(PanelColors.Celeste))
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -112,8 +112,8 @@ private fun FlipPanel(value: String, modifier: Modifier, dotSize: Dp = 10.dp) {
         )
         // Línea del medio con los puntos celestes en las puntas.
         Box(Modifier.align(Alignment.Center).fillMaxWidth().height(2.dp).background(PanelColors.ClockPanel))
-        Box(Modifier.align(Alignment.CenterStart).padding(start = 10.dp).size(dotSize).clip(CircleShape).background(PanelColors.Celeste))
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(dotSize).clip(CircleShape).background(PanelColors.Celeste))
+        Box(Modifier.align(Alignment.CenterStart).padding(start = 10.dp).size(dotSize).neon(true, CircleShape).clip(CircleShape).background(PanelColors.Celeste))
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(dotSize).neon(true, CircleShape).clip(CircleShape).background(PanelColors.Celeste))
     }
 }
 
