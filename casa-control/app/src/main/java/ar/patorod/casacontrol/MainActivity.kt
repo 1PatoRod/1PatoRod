@@ -1,26 +1,30 @@
 package ar.patorod.casacontrol
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
-import androidx.core.net.toUri
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ar.patorod.casacontrol.ui.HomeScreen
+import androidx.lifecycle.lifecycleScope
+import ar.patorod.casacontrol.ui.panel.CasaApp
+import ar.patorod.casacontrol.ui.panel.SampleCasa
+import ar.patorod.casacontrol.ui.panel.UpdateUi
+import ar.patorod.casacontrol.update.UpdateManager
+import ar.patorod.casacontrol.update.UpdateState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: HomeViewModel by viewModels()
+    private val updates by lazy { UpdateManager(this) }
+    private var periodicCheck: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,34 +38,37 @@ class MainActivity : ComponentActivity() {
         })
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                val devices by viewModel.devices.collectAsStateWithLifecycle()
-                val pcMac by viewModel.pcMac.collectAsStateWithLifecycle()
-                val apps by viewModel.apps.collectAsStateWithLifecycle()
-                val message by viewModel.message.collectAsStateWithLifecycle()
-                HomeScreen(
-                    devices = devices,
-                    pcMac = pcMac,
-                    apps = apps,
-                    message = message,
-                    onSavePcMac = viewModel::savePcMac,
-                    onWakePc = viewModel::wakePc,
-                    onOpenSpotify = ::openSpotify,
-                    onOpenApp = { launchPackage(it.packageName) },
-                    onShowApps = viewModel::loadApps,
-                    onMessageShown = viewModel::clearMessage,
-                )
-            }
+            val scope = rememberCoroutineScope()
+            val state by updates.state.collectAsStateWithLifecycle()
+            // Por ahora las pantallas usan datos de ejemplo; después se conectan a los aparatos reales.
+            CasaApp(
+                initial = SampleCasa.state,
+                update = UpdateUi(
+                    version = BuildConfig.VERSION_NAME,
+                    status = describe(state),
+                    busy = state is UpdateState.Checking || state is UpdateState.Downloading,
+                    onClick = {
+                        if (state is UpdateState.NeedsPermission) updates.openPermissionSettings()
+                        else scope.launch { updates.checkAndInstall() }
+                    },
+                ),
+            )
         }
     }
 
     override fun onStart() {
         super.onStart()
-        viewModel.startDiscovery()
+        // Busca actualizaciones al abrir y después cada 6 horas mientras el panel está prendido.
+        periodicCheck = lifecycleScope.launch {
+            while (true) {
+                updates.checkAndInstall()
+                delay(CHECK_EVERY_MS)
+            }
+        }
     }
 
     override fun onStop() {
-        viewModel.stopDiscovery()
+        periodicCheck?.cancel()
         super.onStop()
     }
 
@@ -78,23 +85,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openSpotify() {
-        if (!launchPackage(SPOTIFY_PACKAGE)) {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$SPOTIFY_PACKAGE".toUri()))
-            } catch (_: ActivityNotFoundException) {
-                // Sin Play Store: no hay nada más que hacer.
-            }
-        }
-    }
-
-    private fun launchPackage(pkg: String): Boolean {
-        val intent = packageManager.getLaunchIntentForPackage(pkg) ?: return false
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        return true
+    private fun describe(state: UpdateState): String? = when (state) {
+        UpdateState.Idle, UpdateState.Checking -> null
+        UpdateState.UpToDate -> "Versión ${BuildConfig.VERSION_NAME} · al día"
+        is UpdateState.Downloading -> "Bajando ${state.versionName}… ${state.percent}%"
+        is UpdateState.Installing -> "Instalando ${state.versionName}…"
+        UpdateState.NeedsPermission -> "Tocá para permitir que se actualice sola"
+        is UpdateState.Error -> "No se pudo actualizar: ${state.message}"
     }
 
     private companion object {
-        const val SPOTIFY_PACKAGE = "com.spotify.music"
+        const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
     }
 }

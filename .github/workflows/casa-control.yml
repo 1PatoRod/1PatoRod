@@ -1,0 +1,71 @@
+# Compila CasaControl, la firma y la publica en Releases cada vez que cambia algo en casa-control/.
+# La app instalada revisa Releases y se actualiza sola.
+name: CasaControl · publicar actualización
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["casa-control/**", ".github/workflows/casa-control.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # para crear el Release
+
+concurrency:
+  group: casa-control-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: casa-control
+    env:
+      CASA_KEYSTORE_BASE64: ${{ secrets.CASA_KEYSTORE_BASE64 }}
+      CASA_KEYSTORE_PASSWORD: ${{ secrets.CASA_KEYSTORE_PASSWORD }}
+      CASA_KEY_ALIAS: ${{ secrets.CASA_KEY_ALIAS }}
+      CASA_KEY_PASSWORD: ${{ secrets.CASA_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Revisar que estén los secretos de firma
+        run: |
+          if [ -z "$CASA_KEYSTORE_BASE64" ] || [ -z "$CASA_KEYSTORE_PASSWORD" ] || [ -z "$CASA_KEY_ALIAS" ] || [ -z "$CASA_KEY_PASSWORD" ]; then
+            echo "::error::Faltan los secretos CASA_KEYSTORE_BASE64, CASA_KEYSTORE_PASSWORD, CASA_KEY_ALIAS o CASA_KEY_PASSWORD (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Preparar la clave de firma
+        run: |
+          echo "$CASA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/casa.jks"
+          echo "CASA_KEYSTORE_PATH=$RUNNER_TEMP/casa.jks" >> "$GITHUB_ENV"
+
+      - name: Tests y APK firmado
+        run: |
+          CODE=$((1000 + GITHUB_RUN_NUMBER))
+          NAME="0.2.$GITHUB_RUN_NUMBER"
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease -PcasaVersionCode=$CODE -PcasaVersionName=$NAME
+          cp app/build/outputs/apk/release/app-release.apk casacontrol.apk
+          sha256sum casacontrol.apk > casacontrol.apk.sha256
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "casa-v$CODE" casacontrol.apk casacontrol.apk.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "CasaControl $NAME" \
+            --notes "Actualización automática de CasaControl ($GITHUB_SHA)."
+
+      - name: Borrar la clave de firma del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/casa.jks"

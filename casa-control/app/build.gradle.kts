@@ -14,12 +14,30 @@ android {
         // El Galaxy A13 trae Android 13 (API 33); dejamos margen hacia atrás.
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // En GitHub Actions se pasan -PcasaVersionCode y -PcasaVersionName (número de corrida).
+        versionCode = (project.findProperty("casaVersionCode") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("casaVersionName") as String?) ?: "0.2.0-local"
+        // Repo público de donde la app baja sus actualizaciones (sección Releases).
+        buildConfigField("String", "UPDATE_REPO", "\"1PatoRod/1PatoRod\"")
+    }
+
+    // Clave de firma: SIEMPRE la misma, si no Android rechaza las actualizaciones.
+    // Viene de variables de entorno (en GitHub, de los secretos del repo). Nunca se sube al repo.
+    signingConfigs {
+        create("release") {
+            val path = System.getenv("CASA_KEYSTORE_PATH")
+            if (path != null) {
+                storeFile = file(path)
+                storePassword = System.getenv("CASA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CASA_KEY_ALIAS")
+                keyPassword = System.getenv("CASA_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (System.getenv("CASA_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -30,6 +48,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -75,7 +76,11 @@ enum class CasaScreen { Lock, Menu, Tvs, TvRemote, Lights, Music, Pc, Schedules,
  * después se conecta a los aparatos reales. La hora es la real del celular.
  */
 @Composable
-fun CasaApp(initial: CasaState, startScreen: CasaScreen = CasaScreen.Lock) {
+fun CasaApp(
+    initial: CasaState,
+    startScreen: CasaScreen = CasaScreen.Lock,
+    update: UpdateUi = UpdateUi(),
+) {
     var screen by rememberSaveable { mutableStateOf(startScreen) }
     var data by remember { mutableStateOf(initial) }
     var remoteTvId by rememberSaveable { mutableStateOf(initial.tvs.firstOrNull()?.id) }
@@ -86,7 +91,7 @@ fun CasaApp(initial: CasaState, startScreen: CasaScreen = CasaScreen.Lock) {
     GlassBackground {
         when (screen) {
             CasaScreen.Lock -> LockScreen(state, onUnlock = { screen = CasaScreen.Menu })
-            CasaScreen.Menu -> MenuScreen(state, onOpen = go)
+            CasaScreen.Menu -> MenuScreen(state, onOpen = go, update = update)
             CasaScreen.Tvs, CasaScreen.TvRemote -> if (screen == CasaScreen.Tvs) {
                 TvsScreen(
                     tvs = state.tvs,
@@ -160,7 +165,7 @@ private val Sections = listOf(
 )
 
 @Composable
-fun MenuScreen(state: CasaState, onOpen: (CasaScreen) -> Unit) {
+fun MenuScreen(state: CasaState, onOpen: (CasaScreen) -> Unit, update: UpdateUi = UpdateUi()) {
     Row(Modifier.fillMaxSize().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(170.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.padding(top = 4.dp, start = 4.dp)) {
@@ -171,7 +176,10 @@ fun MenuScreen(state: CasaState, onOpen: (CasaScreen) -> Unit) {
                     Text(it, color = PanelColors.Celeste, fontSize = 14.sp)
                 }
             }
-            GlassIconButton(Icons.Rounded.Lock, "Bloquear", size = 56) { onOpen(CasaScreen.Lock) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                UpdatePill(update)
+                GlassIconButton(Icons.Rounded.Lock, "Bloquear", size = 56) { onOpen(CasaScreen.Lock) }
+            }
         }
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Sections.chunked(3).forEach { row ->
@@ -191,6 +199,34 @@ private fun MenuTile(section: Section, modifier: Modifier, onClick: () -> Unit) 
     ) {
         IconBubble(section.icon, active = false, size = 60)
         Text(section.label, color = PanelColors.Text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Estado de las actualizaciones para mostrar en el menú. */
+data class UpdateUi(
+    val version: String = "",
+    val status: String? = null,
+    val busy: Boolean = false,
+    val onClick: () -> Unit = {},
+)
+
+@Composable
+private fun UpdatePill(update: UpdateUi) {
+    Column(Modifier.padding(start = 4.dp)) {
+        Row(
+            Modifier.glass(RoundedCornerShape(50)).clickable(enabled = !update.busy, onClick = update.onClick)
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.SystemUpdate, null, tint = PanelColors.Celeste, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (update.busy) "Buscando…" else "Actualizar", color = PanelColors.Text, fontSize = 14.sp)
+        }
+        Text(
+            update.status ?: "Versión ${update.version}",
+            color = PanelColors.TextFaint, fontSize = 11.sp, maxLines = 2,
+            modifier = Modifier.padding(start = 6.dp, top = 4.dp),
+        )
     }
 }
 

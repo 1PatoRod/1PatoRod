@@ -21,6 +21,20 @@ Se instala como **pantalla de inicio (launcher)**: el celu arranca directo en el
 4. **PlayStation 5**: solo encender o pasar a reposo; no hay API oficial.
 5. Modo kiosco bloqueado (Lock Task) con `adb` como dueño del dispositivo.
 
+## Actualización automática
+
+1. Cada cambio en `casa-control/` que llega al repo dispara GitHub Actions (`.github/workflows/casa-control.yml`):
+   corre los tests, compila el APK firmado y lo publica en **Releases** con el tag `casa-v<número>`.
+2. La app revisa Releases al abrirse y cada 6 horas (o con el botón **Actualizar** del menú). Si hay una versión
+   más nueva, la baja, verifica su SHA-256 y la instala.
+3. La primera vez Android pide dos permisos/confirmaciones: "Instalar apps desconocidas" para CasaControl y la
+   primera actualización. Desde ahí, en Android 12 o más nuevo, se actualiza sola.
+
+**Seguridad:** solo HTTPS, hash verificado y, sobre todo, Android rechaza cualquier APK que no esté firmado con la
+misma clave que la app instalada. La clave vive solo en los secretos del repo (`CASA_KEYSTORE_BASE64`,
+`CASA_KEYSTORE_PASSWORD`, `CASA_KEY_ALIAS`, `CASA_KEY_PASSWORD`) y nunca se sube al código.
+**Si se pierde la clave, la app no se puede actualizar más:** hay que desinstalarla e instalar una nueva.
+
 ## Compilar
 
 Necesitás JDK 17 o más nuevo y el Android SDK (API 35).
