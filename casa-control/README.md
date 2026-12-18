@@ -44,9 +44,9 @@ cd casa-control
 - Sin backup a la nube de la configuración (`allowBackup=false`, `data_extraction_rules.xml`).
 - La única pantalla exportada es la del launcher.
 
-## Diseño (propuesta v2)
+## Diseño (propuesta, celular en horizontal)
 
-![Diseño v2](docs/diseno-v2.png)
+![Diseño horizontal](docs/diseno-horizontal.png)
 
-Bloqueo (tocás y entrás) → menú de cuadros grandes → sección. Prender una tele y abrir Netflix: **Teles → Netflix** (dos toques).
+Bloqueo con reloj de cartelitos (tocás y entrás) → menú de cuadros grandes → sección. Prender una tele y abrir Netflix: **Teles → Netflix** (dos toques).
 El código está en `app/src/main/java/ar/patorod/casacontrol/ui/panel/`. Por ahora usa datos de ejemplo; las capturas se regeneran con `./gradlew recordPaparazziDebug`.

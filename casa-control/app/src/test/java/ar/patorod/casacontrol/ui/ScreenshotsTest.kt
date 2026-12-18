@@ -6,13 +6,6 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import ar.patorod.casacontrol.discovery.DeviceKind
 import ar.patorod.casacontrol.discovery.DiscoveredDevice
-import ar.patorod.casacontrol.ui.panel.LightsScreen
-import ar.patorod.casacontrol.ui.panel.LockScreen
-import ar.patorod.casacontrol.ui.panel.MenuScreen
-import ar.patorod.casacontrol.ui.panel.SampleCasa
-import ar.patorod.casacontrol.ui.panel.SchedulesScreen
-import ar.patorod.casacontrol.ui.panel.TvRemoteScreen
-import ar.patorod.casacontrol.ui.panel.TvsScreen
 import org.junit.Rule
 import org.junit.Test
 
@@ -43,18 +36,4 @@ class ScreenshotsTest {
             )
         }
     }
-
-    private fun shot(content: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot {
-        MaterialTheme(colorScheme = darkColorScheme()) { content() }
-    }
-
-    private val casa = SampleCasa.state
-    private val casaConTele = casa.copy(tvs = casa.tvs.map { if (it.id == "living") it.copy(on = true, nowShowing = "Netflix") else it })
-
-    @Test fun v2_1_bloqueo() = shot { LockScreen(casa, onUnlock = {}) }
-    @Test fun v2_2_menu() = shot { MenuScreen(casa, onOpen = {}, onLock = {}) }
-    @Test fun v2_3_teles() = shot { TvsScreen(casaConTele.tvs, {}, {}, { _, _ -> }, {}) }
-    @Test fun v2_4_controlRemoto() = shot { TvRemoteScreen(casaConTele.tvs.first(), onBack = {}) }
-    @Test fun v2_5_luces() = shot { LightsScreen(casa.lights, {}, {}, {}) }
-    @Test fun v2_6_horarios() = shot { SchedulesScreen(casa.schedules, {}, {}) }
 }

@@ -30,7 +30,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:screenOrientation="portrait"
+            android:screenOrientation="sensorLandscape"
             android:stateNotNeeded="true"
             android:excludeFromRecents="false"
             android:configChanges="orientation|screenSize|keyboardHidden">
