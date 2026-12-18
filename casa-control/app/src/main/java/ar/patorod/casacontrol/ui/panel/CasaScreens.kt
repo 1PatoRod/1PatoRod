@@ -28,8 +28,10 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -61,11 +63,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * Pantallas del panel, pensadas para el celular en HORIZONTAL.
- * Navegación: bloqueo → menú → sección.
+ * Pantallas del panel, para el celular en HORIZONTAL.
+ * Estilo: vidrio ("liquid glass") sobre el fondo del fantasmita, con celeste como acento.
+ * Navegación: bloqueo → menú → sección; dentro de las secciones, la barra lateral salta entre ellas.
  */
 
-enum class CasaScreen { Lock, Menu, Tvs, TvRemote, Lights, Schedules }
+enum class CasaScreen { Lock, Menu, Tvs, TvRemote, Lights, Music, Pc, Schedules, Apps }
 
 /**
  * Raíz de la app nueva. Por ahora maneja el estado en memoria para probar la navegación;
@@ -76,96 +79,104 @@ fun CasaApp(initial: CasaState, startScreen: CasaScreen = CasaScreen.Lock) {
     var screen by rememberSaveable { mutableStateOf(startScreen) }
     var data by remember { mutableStateOf(initial) }
     var remoteTvId by rememberSaveable { mutableStateOf(initial.tvs.firstOrNull()?.id) }
-    val (time, date) = rememberClock()
-    val state = data.copy(time = time, date = date)
+    val (time, date, year) = rememberClock()
+    val state = data.copy(time = time, date = date, year = year)
+    val go: (CasaScreen) -> Unit = { screen = it }
 
-    when (screen) {
-        CasaScreen.Lock -> LockScreen(state, onUnlock = { screen = CasaScreen.Menu })
-        CasaScreen.Menu -> MenuScreen(state, onOpen = { screen = it }, onLock = { screen = CasaScreen.Lock })
-        CasaScreen.Tvs -> TvsScreen(
-            tvs = state.tvs,
-            onBack = { screen = CasaScreen.Menu },
-            onPower = { id -> data = data.copy(tvs = data.tvs.map { if (it.id == id) it.copy(on = !it.on) else it }) },
-            onOpenApp = { id, app ->
-                // Prender + abrir la app en un solo toque.
-                data = data.copy(tvs = data.tvs.map { if (it.id == id) it.copy(on = true, nowShowing = app) else it })
-            },
-            onRemote = { id -> remoteTvId = id; screen = CasaScreen.TvRemote },
-        )
-        CasaScreen.TvRemote -> TvRemoteScreen(tv = state.tvs.first { it.id == remoteTvId }, onBack = { screen = CasaScreen.Tvs })
-        CasaScreen.Lights -> LightsScreen(
-            lights = state.lights,
-            onBack = { screen = CasaScreen.Menu },
-            onToggle = { id -> data = data.copy(lights = data.lights.map { if (it.id == id) it.copy(on = !it.on) else it }) },
-            onAll = { on -> data = data.copy(lights = data.lights.map { it.copy(on = on) }) },
-        )
-        CasaScreen.Schedules -> SchedulesScreen(
-            schedules = state.schedules,
-            onBack = { screen = CasaScreen.Menu },
-            onToggle = { id -> data = data.copy(schedules = data.schedules.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }) },
-        )
+    GlassBackground {
+        when (screen) {
+            CasaScreen.Lock -> LockScreen(state, onUnlock = { screen = CasaScreen.Menu })
+            CasaScreen.Menu -> MenuScreen(state, onOpen = go)
+            CasaScreen.Tvs, CasaScreen.TvRemote -> if (screen == CasaScreen.Tvs) {
+                TvsScreen(
+                    tvs = state.tvs,
+                    onNavigate = go,
+                    onPower = { id -> data = data.copy(tvs = data.tvs.map { if (it.id == id) it.copy(on = !it.on) else it }) },
+                    onOpenApp = { id, app ->
+                        // Prender + abrir la app en un solo toque.
+                        data = data.copy(tvs = data.tvs.map { if (it.id == id) it.copy(on = true, nowShowing = app) else it })
+                    },
+                    onRemote = { id -> remoteTvId = id; screen = CasaScreen.TvRemote },
+                )
+            } else {
+                TvRemoteScreen(tv = state.tvs.first { it.id == remoteTvId }, onNavigate = go)
+            }
+            CasaScreen.Lights -> LightsScreen(
+                lights = state.lights,
+                onNavigate = go,
+                onToggle = { id -> data = data.copy(lights = data.lights.map { if (it.id == id) it.copy(on = !it.on) else it }) },
+                onAll = { on -> data = data.copy(lights = data.lights.map { it.copy(on = on) }) },
+            )
+            CasaScreen.Schedules -> SchedulesScreen(
+                schedules = state.schedules,
+                onNavigate = go,
+                onToggle = { id -> data = data.copy(schedules = data.schedules.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }) },
+            )
+            // Música, Compu y Apps: pendientes de diseño.
+            CasaScreen.Music, CasaScreen.Pc, CasaScreen.Apps -> SectionScaffold(screen, "Próximamente", go) {}
+        }
     }
 }
 
 // ---------------------------------------------------------------- Bloqueo
 
-/** Como la pantalla de bloqueo del celu: reloj de cartelitos grande y casi nada más. Un toque entra. */
+/** Como la pantalla de bloqueo del celu: el reloj de cartelitos y el fantasmita. Un toque entra. */
 @Composable
 fun LockScreen(state: CasaState, onUnlock: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(PanelColors.Background)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onUnlock)
-            .padding(24.dp),
+            .padding(horizontal = 48.dp, vertical = 24.dp),
     ) {
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            FlipClock(state.time)
-            Spacer(Modifier.height(22.dp))
-            Text(state.date.replaceFirstChar { it.uppercase() }, color = PanelColors.TextDim, fontSize = 22.sp)
-            state.summary?.let {
-                Spacer(Modifier.height(10.dp))
-                Text(it, color = PanelColors.Light, fontSize = 15.sp, textAlign = TextAlign.Center)
-            }
-        }
-        Text(
-            "Tocá para entrar",
-            color = PanelColors.TextDim.copy(alpha = 0.7f),
-            fontSize = 13.sp,
-            modifier = Modifier.align(Alignment.BottomCenter),
+        CalendarClock(
+            time = state.time, date = state.date, year = state.year, place = state.place,
+            modifier = Modifier.width(520.dp).align(Alignment.CenterStart),
         )
+        Column(Modifier.align(Alignment.BottomEnd), horizontalAlignment = Alignment.End) {
+            state.summary?.let {
+                Text(
+                    it, color = PanelColors.Text, fontSize = 15.sp,
+                    modifier = Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 10.dp),
+                )
+                Spacer(Modifier.height(10.dp))
+            }
+            Text("Tocá para entrar", color = PanelColors.TextFaint, fontSize = 13.sp)
+        }
     }
 }
 
 // ---------------------------------------------------------------- Menú
 
-private data class MenuItem(val screen: CasaScreen?, val label: String, val icon: ImageVector, val color: Color)
+private data class Section(val screen: CasaScreen, val label: String, val icon: ImageVector)
+
+private val Sections = listOf(
+    Section(CasaScreen.Tvs, "Teles", Icons.Rounded.Tv),
+    Section(CasaScreen.Lights, "Luces", Icons.Rounded.Lightbulb),
+    Section(CasaScreen.Music, "Música", Icons.Rounded.MusicNote),
+    Section(CasaScreen.Pc, "Compu", Icons.Rounded.Computer),
+    Section(CasaScreen.Schedules, "Horarios", Icons.Rounded.Schedule),
+    Section(CasaScreen.Apps, "Apps", Icons.Rounded.Apps),
+)
 
 @Composable
-fun MenuScreen(state: CasaState, onOpen: (CasaScreen) -> Unit, onLock: () -> Unit) {
-    val items = listOf(
-        MenuItem(CasaScreen.Tvs, "Teles", Icons.Rounded.Tv, PanelColors.Tv),
-        MenuItem(CasaScreen.Lights, "Luces", Icons.Rounded.Lightbulb, PanelColors.Light),
-        MenuItem(null, "Música", Icons.Rounded.MusicNote, PanelColors.Music),
-        MenuItem(null, "Compu", Icons.Rounded.Computer, PanelColors.Pc),
-        MenuItem(CasaScreen.Schedules, "Horarios", Icons.Rounded.Schedule, PanelColors.Schedule),
-        MenuItem(null, "Apps", Icons.Rounded.Apps, PanelColors.Apps),
-    )
-    Row(Modifier.fillMaxSize().background(PanelColors.Background).padding(20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Columna angosta: hora y candado para volver al bloqueo.
-        Column(Modifier.width(150.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text(state.time, color = PanelColors.Text, fontSize = 44.sp, fontWeight = FontWeight.Light)
-                Text(state.date.substringBefore(","), color = PanelColors.TextDim, fontSize = 15.sp)
+fun MenuScreen(state: CasaState, onOpen: (CasaScreen) -> Unit) {
+    Row(Modifier.fillMaxSize().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.width(170.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.padding(top = 4.dp, start = 4.dp)) {
+                Text(state.time, color = PanelColors.Text, fontSize = 48.sp, fontFamily = PanelFonts.Display, fontWeight = FontWeight.Bold)
+                Text(state.date.substringBefore(",").replaceFirstChar { it.uppercase() }, color = PanelColors.TextDim, fontSize = 16.sp)
+                state.summary?.let {
+                    Spacer(Modifier.height(12.dp))
+                    Text(it, color = PanelColors.Celeste, fontSize = 14.sp)
+                }
             }
-            RoundIconButton(Icons.Rounded.Lock, "Bloquear", size = 56, onClick = onLock)
+            GlassIconButton(Icons.Rounded.Lock, "Bloquear", size = 56) { onOpen(CasaScreen.Lock) }
         }
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            items.chunked(3).forEach { row ->
+            Sections.chunked(3).forEach { row ->
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    row.forEach { item ->
-                        BigTile(item.label, item.icon, item.color, Modifier.weight(1f).fillMaxHeight()) { item.screen?.let(onOpen) }
-                    }
+                    row.forEach { s -> MenuTile(s, Modifier.weight(1f).fillMaxHeight()) { onOpen(s.screen) } }
                 }
             }
         }
@@ -173,63 +184,131 @@ fun MenuScreen(state: CasaState, onOpen: (CasaScreen) -> Unit, onLock: () -> Uni
 }
 
 @Composable
-private fun BigTile(label: String, icon: ImageVector, color: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun MenuTile(section: Section, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier
-            .clip(RoundedCornerShape(32.dp))
-            .background(PanelColors.Card)
-            .clickable(onClick = onClick)
-            .padding(20.dp),
+        modifier.glass(RoundedCornerShape(32.dp)).clickable(onClick = onClick).padding(22.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Box(Modifier.size(60.dp).clip(CircleShape).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = color, modifier = Modifier.size(32.dp))
-        }
-        Text(label, color = PanelColors.Text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+        IconBubble(section.icon, active = false, size = 60)
+        Text(section.label, color = PanelColors.Text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
-// ---------------------------------------------------------------- Estructura común de sección
+// ---------------------------------------------------------------- Piezas comunes
 
 @Composable
-private fun SectionScaffold(
-    title: String,
-    onBack: () -> Unit,
-    scroll: Boolean = true,
-    action: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(PanelColors.Background)
-            .padding(horizontal = 20.dp, vertical = 16.dp)
-            .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+private fun IconBubble(icon: ImageVector, active: Boolean, size: Int = 52) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(if (active) PanelColors.Celeste else PanelColors.GlassTintStrong),
+        contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", onClick = onBack)
-            Spacer(Modifier.width(16.dp))
-            Text(title, color = PanelColors.Text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            action?.invoke()
-        }
-        content()
+        Icon(icon, null, tint = if (active) PanelColors.Background else PanelColors.Celeste, modifier = Modifier.size((size * 0.5f).dp))
     }
 }
 
 @Composable
-private fun RoundIconButton(
+private fun GlassIconButton(
     icon: ImageVector,
     description: String,
     size: Int = 52,
     tint: Color = PanelColors.Text,
-    background: Color = PanelColors.Card,
+    filled: Color? = null,
     onClick: () -> Unit,
 ) {
+    val shape = CircleShape
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(background).clickable(onClick = onClick),
+        Modifier
+            .size(size.dp)
+            .then(if (filled != null) Modifier.clip(shape).background(filled) else Modifier.glass(shape))
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = tint, modifier = Modifier.size((size * 0.5f).dp)) }
+    ) { Icon(icon, description, tint = tint, modifier = Modifier.size((size * 0.46f).dp)) }
+}
+
+@Composable
+private fun CelesteSwitch(checked: Boolean, onChange: () -> Unit) {
+    Switch(
+        checked = checked,
+        onCheckedChange = { onChange() },
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = PanelColors.Celeste,
+            checkedThumbColor = Color.White,
+            uncheckedTrackColor = PanelColors.GlassTintStrong,
+            uncheckedThumbColor = PanelColors.TextDim,
+            uncheckedBorderColor = Color.Transparent,
+        ),
+    )
+}
+
+@Composable
+private fun PillButton(label: String, filled: Boolean, modifier: Modifier = Modifier, icon: ImageVector? = null, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .height(56.dp)
+            .then(modifier)
+            .then(if (filled) Modifier.clip(shape).background(PanelColors.Celeste) else Modifier.glass(shape))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        val color = if (filled) PanelColors.Background else PanelColors.Text
+        icon?.let { Icon(it, null, tint = color, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(label, color = color, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Barra lateral de vidrio: salta entre secciones sin volver al menú, como en el panel de referencia. */
+@Composable
+private fun SideRail(current: CasaScreen, onNavigate: (CasaScreen) -> Unit) {
+    Column(
+        Modifier.width(72.dp).fillMaxHeight().glass(RoundedCornerShape(36.dp)).padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            RailItem(Icons.Rounded.GridView, "Menú", selected = false) { onNavigate(CasaScreen.Menu) }
+            Sections.take(5).forEach { s ->
+                val selected = s.screen == current || (current == CasaScreen.TvRemote && s.screen == CasaScreen.Tvs)
+                RailItem(s.icon, s.label, selected) { onNavigate(s.screen) }
+            }
+        }
+        RailItem(Icons.Rounded.Lock, "Bloquear", selected = false) { onNavigate(CasaScreen.Lock) }
+    }
+}
+
+@Composable
+private fun RailItem(icon: ImageVector, description: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape)
+            .background(if (selected) PanelColors.Celeste else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, description, tint = if (selected) PanelColors.Background else PanelColors.TextDim, modifier = Modifier.size(24.dp)) }
+}
+
+@Composable
+private fun SectionScaffold(
+    current: CasaScreen,
+    title: String,
+    onNavigate: (CasaScreen) -> Unit,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        SideRail(current, onNavigate)
+        Column(
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(Modifier.height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = PanelColors.Text, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                action?.invoke()
+            }
+            content()
+        }
+    }
 }
 
 // ---------------------------------------------------------------- Teles
@@ -237,13 +316,12 @@ private fun RoundIconButton(
 @Composable
 fun TvsScreen(
     tvs: List<Tv>,
-    onBack: () -> Unit,
+    onNavigate: (CasaScreen) -> Unit,
     onPower: (String) -> Unit,
     onOpenApp: (String, String) -> Unit,
     onRemote: (String) -> Unit,
 ) {
-    SectionScaffold("Teles", onBack) {
-        // Las teles van una al lado de la otra.
+    SectionScaffold(CasaScreen.Tvs, "Teles", onNavigate) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             tvs.forEach { tv -> TvCard(tv, Modifier.weight(1f), onPower, onOpenApp, onRemote) }
         }
@@ -259,32 +337,39 @@ private fun TvCard(
     onRemote: (String) -> Unit,
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(32.dp)).background(if (tv.on) PanelColors.CardOn else PanelColors.Card).padding(18.dp),
+        modifier.glass(RoundedCornerShape(32.dp)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBubble(Icons.Rounded.Tv, active = tv.on)
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(tv.room, color = PanelColors.Text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                Text(tv.room, color = PanelColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    if (tv.on) "Prendida${tv.nowShowing?.let { " · $it" } ?: ""}" else "Apagada",
-                    color = if (tv.on) PanelColors.Tv else PanelColors.TextDim, fontSize = 15.sp,
+                    if (tv.on) "Prendida${tv.nowShowing?.let { " · $it" } ?: ""}" else "${tv.brand} · Apagada",
+                    color = if (tv.on) PanelColors.Celeste else PanelColors.TextDim, fontSize = 14.sp,
                 )
             }
-            RoundIconButton(Icons.Rounded.SettingsRemote, "Control remoto", size = 52, tint = PanelColors.TextDim) { onRemote(tv.id) }
+            GlassIconButton(Icons.Rounded.SettingsRemote, "Control remoto", size = 48, tint = PanelColors.TextDim) { onRemote(tv.id) }
             Spacer(Modifier.width(10.dp))
-            RoundIconButton(
-                Icons.Rounded.PowerSettingsNew, if (tv.on) "Apagar" else "Prender", size = 60,
-                tint = if (tv.on) PanelColors.Background else PanelColors.Tv,
-                background = if (tv.on) PanelColors.Tv else PanelColors.Tv.copy(alpha = 0.15f),
+            GlassIconButton(
+                Icons.Rounded.PowerSettingsNew, if (tv.on) "Apagar" else "Prender", size = 56,
+                tint = if (tv.on) PanelColors.Background else PanelColors.Celeste,
+                filled = if (tv.on) PanelColors.Celeste else null,
             ) { onPower(tv.id) }
         }
         // Un toque: prende la tele (si hace falta) y abre la app.
         StreamingApps.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { app ->
+                    val playing = tv.on && tv.nowShowing == app
                     Box(
-                        Modifier.weight(1f).height(62.dp).clip(RoundedCornerShape(20.dp))
-                            .background(PanelColors.Background.copy(alpha = 0.7f))
+                        Modifier.weight(1f).height(60.dp)
+                            .then(
+                                if (playing) Modifier.clip(RoundedCornerShape(20.dp)).border(1.5.dp, PanelColors.Celeste, RoundedCornerShape(20.dp))
+                                    .background(PanelColors.CelesteDim)
+                                else Modifier.glass(RoundedCornerShape(20.dp), strong = true),
+                            )
                             .clickable { onOpenApp(tv.id, app) },
                         contentAlignment = Alignment.Center,
                     ) { Text(app, color = PanelColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
@@ -294,50 +379,37 @@ private fun TvCard(
     }
 }
 
-/** Control remoto completo de una tele Android TV: cruceta a la izquierda, botones a la derecha. */
+/** Control remoto completo de una tele Android TV. */
 @Composable
-fun TvRemoteScreen(tv: Tv, onBack: () -> Unit) {
-    Row(
-        Modifier.fillMaxSize().background(PanelColors.Background).padding(horizontal = 20.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", onClick = onBack)
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(tv.room, color = PanelColors.Text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                    Text(tv.brand, color = PanelColors.TextDim, fontSize = 14.sp)
+fun TvRemoteScreen(tv: Tv, onNavigate: (CasaScreen) -> Unit) {
+    SectionScaffold(CasaScreen.TvRemote, "${tv.room} · control", onNavigate, action = {
+        GlassIconButton(Icons.Rounded.PowerSettingsNew, "Prender o apagar", size = 52, tint = PanelColors.Danger) {}
+    }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(300.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
+                val arrow = Modifier.size(46.dp)
+                Icon(Icons.Rounded.KeyboardArrowUp, "Arriba", tint = PanelColors.Text, modifier = Modifier.align(Alignment.TopCenter).padding(top = 20.dp).then(arrow))
+                Icon(Icons.Rounded.KeyboardArrowDown, "Abajo", tint = PanelColors.Text, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp).then(arrow))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Izquierda", tint = PanelColors.Text, modifier = Modifier.align(Alignment.CenterStart).padding(start = 20.dp).then(arrow))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Derecha", tint = PanelColors.Text, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 20.dp).then(arrow))
+                Box(Modifier.size(108.dp).clip(CircleShape).background(PanelColors.Celeste), contentAlignment = Alignment.Center) {
+                    Text("OK", color = PanelColors.Background, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            RoundIconButton(Icons.Rounded.PowerSettingsNew, "Prender o apagar", size = 72, tint = PanelColors.Danger, background = PanelColors.Danger.copy(alpha = 0.18f)) {}
-        }
-
-        Box(Modifier.size(320.dp).clip(CircleShape).background(PanelColors.Card), contentAlignment = Alignment.Center) {
-            val arrow = Modifier.size(48.dp)
-            Icon(Icons.Rounded.KeyboardArrowUp, "Arriba", tint = PanelColors.Text, modifier = Modifier.align(Alignment.TopCenter).padding(top = 22.dp).then(arrow))
-            Icon(Icons.Rounded.KeyboardArrowDown, "Abajo", tint = PanelColors.Text, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).then(arrow))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Izquierda", tint = PanelColors.Text, modifier = Modifier.align(Alignment.CenterStart).padding(start = 22.dp).then(arrow))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Derecha", tint = PanelColors.Text, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 22.dp).then(arrow))
-            Box(Modifier.size(112.dp).clip(CircleShape).background(PanelColors.Tv), contentAlignment = Alignment.Center) {
-                Text("OK", color = PanelColors.Background, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", size = 72) {}
-                RoundIconButton(Icons.Rounded.Home, "Inicio", size = 72) {}
-                RoundIconButton(Icons.AutoMirrored.Rounded.VolumeOff, "Silencio", size = 72) {}
-            }
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(PanelColors.Card).padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RoundIconButton(Icons.AutoMirrored.Rounded.VolumeDown, "Bajar volumen", size = 72, background = PanelColors.CardOn) {}
-                Text("Volumen", color = PanelColors.TextDim, fontSize = 16.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                RoundIconButton(Icons.AutoMirrored.Rounded.VolumeUp, "Subir volumen", size = 72, background = PanelColors.CardOn) {}
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", size = 72) {}
+                    GlassIconButton(Icons.Rounded.Home, "Inicio", size = 72) {}
+                    GlassIconButton(Icons.AutoMirrored.Rounded.VolumeOff, "Silencio", size = 72) {}
+                }
+                Row(
+                    Modifier.fillMaxWidth().glass(RoundedCornerShape(50)).padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlassIconButton(Icons.AutoMirrored.Rounded.VolumeDown, "Bajar volumen", size = 68) {}
+                    Text("Volumen", color = PanelColors.TextDim, fontSize = 16.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                    GlassIconButton(Icons.AutoMirrored.Rounded.VolumeUp, "Subir volumen", size = 68) {}
+                }
             }
         }
     }
@@ -346,59 +418,51 @@ fun TvRemoteScreen(tv: Tv, onBack: () -> Unit) {
 // ---------------------------------------------------------------- Luces
 
 @Composable
-fun LightsScreen(lights: List<Light>, onBack: () -> Unit, onToggle: (String) -> Unit, onAll: (Boolean) -> Unit) {
-    SectionScaffold("Luces", onBack) {
+fun LightsScreen(lights: List<Light>, onNavigate: (CasaScreen) -> Unit, onToggle: (String) -> Unit, onAll: (Boolean) -> Unit) {
+    SectionScaffold(CasaScreen.Lights, "Luces", onNavigate, action = {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillButton("Prender todas", filled = false) { onAll(true) }
+            PillButton("Apagar todas", filled = false) { onAll(false) }
+        }
+    }) {
         lights.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 row.forEach { light -> LightTile(light, Modifier.weight(1f)) { onToggle(light.id) } }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            PillButton("Prender todas", PanelColors.Light, filled = false, modifier = Modifier.weight(1f)) { onAll(true) }
-            PillButton("Apagar todas", PanelColors.TextDim, filled = false, modifier = Modifier.weight(1f)) { onAll(false) }
-        }
     }
 }
 
 @Composable
-private fun LightTile(light: Light, modifier: Modifier, onClick: () -> Unit) {
+private fun LightTile(light: Light, modifier: Modifier, onToggle: () -> Unit) {
     Column(
         modifier
-            .height(200.dp)
-            .clip(RoundedCornerShape(32.dp))
-            .background(if (light.on) PanelColors.Light else PanelColors.Card)
-            .clickable(onClick = onClick)
+            .height(250.dp)
+            .glass(RoundedCornerShape(32.dp), strong = light.on)
+            .then(if (light.on) Modifier.border(1.5.dp, PanelColors.Celeste.copy(alpha = 0.6f), RoundedCornerShape(32.dp)) else Modifier)
+            .clickable(onClick = onToggle)
             .padding(20.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Icon(Icons.Rounded.Lightbulb, null, tint = if (light.on) PanelColors.Background else PanelColors.TextDim, modifier = Modifier.size(44.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBubble(Icons.Rounded.Lightbulb, active = light.on)
+            Spacer(Modifier.weight(1f))
+            CelesteSwitch(light.on, onToggle)
+        }
         Column {
-            Text(light.name, color = if (light.on) PanelColors.Background else PanelColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text(if (light.on) "Prendida" else "Apagada", color = if (light.on) PanelColors.Background.copy(alpha = 0.7f) else PanelColors.TextDim, fontSize = 15.sp)
+            Text(light.name, color = PanelColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (light.on) "Prendida" else "Apagada", color = if (light.on) PanelColors.Celeste else PanelColors.TextDim, fontSize = 15.sp)
         }
     }
-}
-
-@Composable
-private fun PillButton(label: String, color: Color, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .height(60.dp)
-            .then(modifier)
-            .clip(RoundedCornerShape(50))
-            .then(if (filled) Modifier.background(color) else Modifier.border(1.5.dp, color, RoundedCornerShape(50)))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (filled) PanelColors.Background else color, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 // ---------------------------------------------------------------- Horarios
 
 @Composable
-fun SchedulesScreen(schedules: List<Schedule>, onBack: () -> Unit, onToggle: (String) -> Unit) {
-    SectionScaffold("Horarios", onBack, action = {
-        PillButton("+  Nuevo horario", PanelColors.Schedule, filled = true, modifier = Modifier.width(220.dp).height(52.dp)) {}
+fun SchedulesScreen(schedules: List<Schedule>, onNavigate: (CasaScreen) -> Unit, onToggle: (String) -> Unit) {
+    SectionScaffold(CasaScreen.Schedules, "Horarios", onNavigate, action = {
+        PillButton("Nuevo horario", filled = true, icon = Icons.Rounded.Add) {}
     }) {
         schedules.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -411,28 +475,22 @@ fun SchedulesScreen(schedules: List<Schedule>, onBack: () -> Unit, onToggle: (St
 
 @Composable
 private fun ScheduleCard(s: Schedule, modifier: Modifier, onToggle: () -> Unit) {
-    val (icon, color) = when (s.target) {
-        ScheduleTarget.LIGHT -> Icons.Rounded.Lightbulb to PanelColors.Light
-        ScheduleTarget.TV -> Icons.Rounded.Tv to PanelColors.Tv
-        ScheduleTarget.ALL -> Icons.Rounded.PowerSettingsNew to PanelColors.Schedule
+    val icon = when (s.target) {
+        ScheduleTarget.LIGHT -> Icons.Rounded.Lightbulb
+        ScheduleTarget.TV -> Icons.Rounded.Tv
+        ScheduleTarget.ALL -> Icons.Rounded.PowerSettingsNew
     }
     Row(
-        modifier.clip(RoundedCornerShape(28.dp)).background(PanelColors.Card).clickable(onClick = onToggle).padding(18.dp),
+        modifier.glass(RoundedCornerShape(28.dp)).clickable(onClick = onToggle).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(52.dp).clip(CircleShape).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = color)
-        }
+        IconBubble(icon, active = s.enabled)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(s.time, color = if (s.enabled) PanelColors.Text else PanelColors.TextDim, fontSize = 32.sp, fontWeight = FontWeight.Light)
+            Text(s.time, color = if (s.enabled) PanelColors.Text else PanelColors.TextDim, fontSize = 34.sp, fontFamily = PanelFonts.Display, fontWeight = FontWeight.Bold)
             Text(s.description, color = if (s.enabled) PanelColors.Text else PanelColors.TextDim, fontSize = 16.sp, maxLines = 1)
-            Text(s.days, color = PanelColors.TextDim, fontSize = 13.sp)
+            Text(s.days, color = PanelColors.TextFaint, fontSize = 13.sp)
         }
-        Switch(
-            checked = s.enabled,
-            onCheckedChange = { onToggle() },
-            colors = SwitchDefaults.colors(checkedTrackColor = PanelColors.Schedule, checkedThumbColor = PanelColors.Background),
-        )
+        CelesteSwitch(s.enabled, onToggle)
     }
 }

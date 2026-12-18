@@ -17,6 +17,8 @@ data class Schedule(
 data class CasaState(
     val time: String,
     val date: String,
+    val year: String = "2026",
+    val place: String = "Casa",
     val tvs: List<Tv>,
     val lights: List<Light>,
     val schedules: List<Schedule>,

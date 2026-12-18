@@ -1,19 +1,36 @@
 package ar.patorod.casacontrol.ui.panel
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import ar.patorod.casacontrol.R
 
-/** Paleta: fondo oscuro (cuida la batería en la pantalla AMOLED del A13) y un color por sección. */
+/** Paleta: grises de vidrio sobre fondo oscuro, con celeste como único color de acento. */
 object PanelColors {
-    val Background = Color(0xFF0B0D12)
-    val Card = Color(0xFF171B23)
-    val CardOn = Color(0xFF222936)
+    val Background = Color(0xFF040B04)
+    val Celeste = Color(0xFF5CC8F7)
+    val CelesteDim = Color(0x335CC8F7)
     val Text = Color(0xFFF2F4F7)
-    val TextDim = Color(0xFF8A94A6)
-    val Tv = Color(0xFF6C9CFF)
-    val Light = Color(0xFFFFC24B)
-    val Music = Color(0xFF3DD68C)
-    val Pc = Color(0xFFB98BFF)
-    val Schedule = Color(0xFFFF8A65)
-    val Apps = Color(0xFF9AA4B2)
-    val Danger = Color(0xFFEF6B6B)
+    val TextDim = Color(0xFFA3ACB9)
+    val TextFaint = Color(0xFF6B7380)
+    val ClockPanel = Color(0xFF141416)
+    val ClockDigit = Color(0xFFE9E9EA)
+    val Danger = Color(0xFFFF7A7A)
+
+    /** Vidrio: blanco muy transparente encima del fondo difuminado. */
+    val GlassTint = Color(0x1FFFFFFF)
+    val GlassTintStrong = Color(0x33FFFFFF)
+    val GlassEdgeLight = Color(0x66FFFFFF)
+    val GlassEdgeDark = Color(0x14FFFFFF)
+}
+
+/** Inter (licencia SIL OFL, ver licenses/Inter-OFL.txt). */
+object PanelFonts {
+    val Inter = FontFamily(
+        Font(R.font.inter_regular, FontWeight.Normal),
+        Font(R.font.inter_medium, FontWeight.Medium),
+        Font(R.font.inter_semibold, FontWeight.SemiBold),
+    )
+    val Display = FontFamily(Font(R.font.inter_display_bold, FontWeight.Bold))
 }

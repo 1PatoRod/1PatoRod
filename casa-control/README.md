@@ -48,5 +48,9 @@ cd casa-control
 
 ![Diseño horizontal](docs/diseno-horizontal.png)
 
-Bloqueo con reloj de cartelitos (tocás y entrás) → menú de cuadros grandes → sección. Prender una tele y abrir Netflix: **Teles → Netflix** (dos toques).
-El código está en `app/src/main/java/ar/patorod/casacontrol/ui/panel/`. Por ahora usa datos de ejemplo; las capturas se regeneran con `./gradlew recordPaparazziDebug`.
+Estilo "liquid glass" sobre fondo gris con el fantasmita, celeste como acento y tipografía Inter. Bloqueo con reloj estilo calendario de cartelitos (tocás y entrás) → menú de cuadros grandes → sección. Prender una tele y abrir Netflix: **Teles → Netflix** (dos toques).
+El código está en `app/src/main/java/ar/patorod/casacontrol/ui/panel/`. La barra lateral salta entre secciones. Por ahora usa datos de ejemplo; las capturas se regeneran con `./gradlew recordPaparazziDebug`.
+
+## Licencias
+
+- Tipografía Inter: SIL Open Font License 1.1 (`licenses/Inter-OFL.txt`).

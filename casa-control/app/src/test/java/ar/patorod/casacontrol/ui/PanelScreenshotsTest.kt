@@ -1,10 +1,9 @@
 package ar.patorod.casacontrol.ui
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import ar.patorod.casacontrol.ui.panel.GlassBackground
 import ar.patorod.casacontrol.ui.panel.LightsScreen
 import ar.patorod.casacontrol.ui.panel.LockScreen
 import ar.patorod.casacontrol.ui.panel.MenuScreen
@@ -30,16 +29,16 @@ class PanelScreenshotsTest {
     )
 
     private fun shot(content: @Composable () -> Unit) = paparazzi.snapshot {
-        MaterialTheme(colorScheme = darkColorScheme()) { content() }
+        GlassBackground { content() }
     }
 
     private val casa = SampleCasa.state
     private val casaConTele = casa.copy(tvs = casa.tvs.map { if (it.id == "living") it.copy(on = true, nowShowing = "Netflix") else it })
 
     @Test fun h1_bloqueo() = shot { LockScreen(casa, onUnlock = {}) }
-    @Test fun h2_menu() = shot { MenuScreen(casa, onOpen = {}, onLock = {}) }
+    @Test fun h2_menu() = shot { MenuScreen(casa, onOpen = {}) }
     @Test fun h3_teles() = shot { TvsScreen(casaConTele.tvs, {}, {}, { _, _ -> }, {}) }
-    @Test fun h4_controlRemoto() = shot { TvRemoteScreen(casaConTele.tvs.first(), onBack = {}) }
+    @Test fun h4_controlRemoto() = shot { TvRemoteScreen(casaConTele.tvs.first(), onNavigate = {}) }
     @Test fun h5_luces() = shot { LightsScreen(casa.lights, {}, {}, {}) }
     @Test fun h6_horarios() = shot { SchedulesScreen(casa.schedules, {}, {}) }
 }
