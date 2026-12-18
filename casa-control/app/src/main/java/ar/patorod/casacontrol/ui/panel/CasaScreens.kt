@@ -186,7 +186,7 @@ fun MenuScreen(state: CasaState, onOpen: (CasaScreen) -> Unit) {
 @Composable
 private fun MenuTile(section: Section, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.glass(RoundedCornerShape(32.dp)).clickable(onClick = onClick).padding(22.dp),
+        modifier.glass(RoundedCornerShape(38.dp)).clickable(onClick = onClick).padding(22.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         IconBubble(section.icon, active = false, size = 60)
@@ -337,7 +337,7 @@ private fun TvCard(
     onRemote: (String) -> Unit,
 ) {
     Column(
-        modifier.glass(RoundedCornerShape(32.dp)).padding(18.dp),
+        modifier.glass(RoundedCornerShape(38.dp)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -366,9 +366,9 @@ private fun TvCard(
                     Box(
                         Modifier.weight(1f).height(60.dp)
                             .then(
-                                if (playing) Modifier.clip(RoundedCornerShape(20.dp)).border(1.5.dp, PanelColors.Celeste, RoundedCornerShape(20.dp))
+                                if (playing) Modifier.clip(RoundedCornerShape(24.dp)).border(1.5.dp, PanelColors.Celeste, RoundedCornerShape(24.dp))
                                     .background(PanelColors.CelesteDim)
-                                else Modifier.glass(RoundedCornerShape(20.dp), strong = true),
+                                else Modifier.glass(RoundedCornerShape(24.dp), strong = true),
                             )
                             .clickable { onOpenApp(tv.id, app) },
                         contentAlignment = Alignment.Center,
@@ -439,8 +439,8 @@ private fun LightTile(light: Light, modifier: Modifier, onToggle: () -> Unit) {
     Column(
         modifier
             .height(250.dp)
-            .glass(RoundedCornerShape(32.dp), strong = light.on)
-            .then(if (light.on) Modifier.border(1.5.dp, PanelColors.Celeste.copy(alpha = 0.6f), RoundedCornerShape(32.dp)) else Modifier)
+            .glass(RoundedCornerShape(38.dp), strong = light.on)
+            .then(if (light.on) Modifier.border(1.5.dp, PanelColors.Celeste.copy(alpha = 0.6f), RoundedCornerShape(38.dp)) else Modifier)
             .clickable(onClick = onToggle)
             .padding(20.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -481,7 +481,7 @@ private fun ScheduleCard(s: Schedule, modifier: Modifier, onToggle: () -> Unit) 
         ScheduleTarget.ALL -> Icons.Rounded.PowerSettingsNew
     }
     Row(
-        modifier.glass(RoundedCornerShape(28.dp)).clickable(onClick = onToggle).padding(18.dp),
+        modifier.glass(RoundedCornerShape(34.dp)).clickable(onClick = onToggle).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBubble(icon, active = s.enabled)
