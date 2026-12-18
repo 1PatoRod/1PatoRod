@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nada de HTTP sin cifrar por defecto. Si un aparato de la red local solo habla HTTP
+     se habilita puntualmente acá, por dominio/IP, y se documenta por qué. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
